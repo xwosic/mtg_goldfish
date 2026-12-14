@@ -134,7 +134,9 @@ class Player:
         has_action = True
         while has_action:
             self.play_land()
-            has_action = False
+            has_action = (
+                self.land_slots and self.filter(self.hand, type=Land)
+            )
 
     def combat(self):
         print('__combat__')
