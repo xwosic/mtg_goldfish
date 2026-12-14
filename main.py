@@ -80,6 +80,7 @@ class Player:
         self.battlefield: list[Card] = []
         self.exile: list[Card]= []
         self.grave: list[Card] = []
+        self.log: dict[int, list[Card]] = {}
 
     @property
     def hand_size(self):
@@ -111,6 +112,11 @@ class Player:
         print('__draw_step__')
         self.draw()
 
+    def add_to_log(self, card: Card):
+        if self.turn not in self.log:
+            self.log[self.turn] = []
+        self.log[self.turn].append(card)
+
     def filter(self, cards: list[Card], type=None):
         result = []
         if type is not None:
@@ -127,6 +133,7 @@ class Player:
                 self.battlefield.append(land)
                 self.land_slots -= 1
                 print(f'  * played {land}')
+                self.add_to_log(land)
                 return True
 
     def main(self):
@@ -145,13 +152,14 @@ class Player:
         print('__end_step__')
         self.discard(self.hand_size - 7)
 
-    def stats(self, turn: int):
-        print(f'---turn: {turn}, hand size: {len(self.hand)}')
+    def stats(self):
+        print(f'---turn: {self.turn}, hand size: {len(self.hand)}')
 
     def play(self):
         self.opening_hand()
         for turn in range(1, self.turns + 1):
-            self.stats(turn)
+            self.turn = turn
+            self.stats()
             self.untap()
             self.upkeep()
             self.draw_step()
@@ -159,7 +167,7 @@ class Player:
             self.combat()
             self.main()
             self.end_step()
-            self.stats(turn)
+            self.stats()
 
 
 if __name__ == '__main__':
@@ -170,5 +178,6 @@ if __name__ == '__main__':
     test_deck.extend([Artifact(enters_tapped=False, adds=1, cmc=2) for _ in range(10)])
     test_deck.extend([Card(enters_tapped=False, adds=0, cmc=2) for _ in range(53)])
     random.shuffle(test_deck)
-    player = Player(test_deck, 1)
+    player = Player(test_deck, 2)
     player.play()
+    print(player.log)
