@@ -1,4 +1,5 @@
 import re
+import random
 
 
 todo_test_deck = {
@@ -31,15 +32,30 @@ class Card:
         for k, v in kwargs.items():
             setattr(self, k, v)
 
+    def tap(self):
+        self.tapped = True
+
+    def untap(self):
+        self.tapped = False
+
+    def __repr__(self):
+        return 'Card'
+
 
 class Land(Card):
     cmc = 0
     adds = 1
     haste = True
 
+    def __repr__(self):
+        return f'{"Tap " if self.enters_tapped else ""}Land'
+
 
 class Artifact(Card):
     haste = True
+
+    def __repr__(self):
+        return f'{"Tapped " if self.enters_tapped else ""}Artifact'
 
 
 # class Deck:
@@ -56,47 +72,93 @@ class Artifact(Card):
 
 class Player:
     def __init__(self, deck: list[Card], turns: int):
-        self.deck = deck
         self.turns = turns
-        self.hand = []
+        if len(test_deck) != 99:
+            raise ValueError
+        self.deck = deck
+        self.hand: list[Card] = []
+        self.battlefield: list[Card] = []
+        self.exile: list[Card]= []
+        self.grave: list[Card] = []
+
+    @property
+    def hand_size(self):
+        return len(self.hand)
 
     def draw(self, x=1):
-        for _ in range(x):
-            self.hand.append(self.deck.pop())
+        if x > 0:
+            for _ in range(x):
+                self.hand.append(self.deck.pop())
+
+    def discard(self, x=1):
+        if x > 0:
+            for _ in range(x):
+                self.grave.append(self.hand.pop())
 
     def opening_hand(self):
         self.draw(7)
 
     def untap(self):
-        pass
+        print('__untap__')
+        self.land_slots = 1
+        for card in self.battlefield:
+            card.untap()
 
     def upkeep(self):
-        pass
+        print('__upkeep__')
 
-    def first_main(self):
-        pass
+    def draw_step(self):
+        print('__draw_step__')
+        self.draw()
+
+    def filter(self, cards: list[Card], type=None):
+        result = []
+        if type is not None:
+            result.extend([card for card in cards if isinstance(card, type)])
+
+        return result
+
+    def play_land(self):
+        if self.land_slots > 0:
+            lands = self.filter(self.hand, type=Land)
+            if lands:
+                land = lands.pop()
+                self.hand.remove(land)
+                self.battlefield.append(land)
+                self.land_slots -= 1
+                print(f'  * played {land}')
+                return True
 
     def main(self):
-        pass
+        print('__main__')
+        has_action = True
+        while has_action:
+            self.play_land()
+            has_action = False
 
     def combat(self):
-        pass
+        print('__combat__')
 
     def end_step(self):
-        pass
+        print('__end_step__')
+        self.discard(self.hand_size - 7)
+
+    def stats(self, turn: int):
+        print(f'---turn: {turn}, hand size: {len(self.hand)}')
 
     def play(self):
         self.opening_hand()
         for turn in range(1, self.turns + 1):
+            self.stats(turn)
             self.untap()
             self.upkeep()
-            self.draw(1)
-            print(turn, f'hand size: {len(self.hand)}')
+            self.draw_step()
             self.main()
             self.combat()
             self.main()
             self.end_step()
-            
+            self.stats(turn)
+
 
 if __name__ == '__main__':
     # print(re.search('cmc(\d+)', 'artifact__cmc3__adds_2__tapped').group(1))
@@ -105,5 +167,6 @@ if __name__ == '__main__':
     test_deck.extend([Land(enters_tapped=True) for _ in range(11)])
     test_deck.extend([Artifact(enters_tapped=False, adds=1, cmc=2) for _ in range(10)])
     test_deck.extend([Card(enters_tapped=False, adds=0, cmc=2) for _ in range(53)])
-    player = Player(test_deck, 6)
+    random.shuffle(test_deck)
+    player = Player(test_deck, 1)
     player.play()
