@@ -1,5 +1,6 @@
 import re
 import random
+from pprint import pprint
 
 
 todo_test_deck = {
@@ -26,11 +27,13 @@ class Card:
     enters_tapped = False
     cmc = 0
     adds = 0
-    haste = False
+    summoning_sickness = False
+    tapped = False
 
     def __init__(self, **kwargs: dict):
         for k, v in kwargs.items():
             setattr(self, k, v)
+        self.tapped = self.enters_tapped
 
     def tap(self):
         self.tapped = True
@@ -45,18 +48,21 @@ class Card:
 class Land(Card):
     cmc = 0
     adds = 1
-    haste = True
 
     def __repr__(self):
         return f'{"Tap " if self.enters_tapped else ""}Land'
 
 
 class Artifact(Card):
-    haste = True
-
     def __repr__(self):
         return f'{"Tapped " if self.enters_tapped else ""}Artifact'
 
+
+class Creature(Card):
+    summoning_sickness = True
+
+    def __repr__(self):
+        return 'Creature'
 
 # class Deck:
 #     def __init__(self, deck: list[Card]):
@@ -104,6 +110,7 @@ class Player:
         self.land_slots = 1
         for card in self.battlefield:
             card.untap()
+            card.summoning_sickness = False
 
     def upkeep(self):
         print('__upkeep__')
@@ -117,10 +124,13 @@ class Player:
             self.log[self.turn] = []
         self.log[self.turn].append(card)
 
-    def filter(self, cards: list[Card], type=None):
+    def filter(self, cards: list[Card], type=None, cmc_lte=None):
         result = []
         if type is not None:
             result.extend([card for card in cards if isinstance(card, type)])
+
+        if cmc_lte is not None:
+            result.extend([card for card in cards if card.cmc <= cmc_lte])
 
         return result
 
@@ -136,13 +146,24 @@ class Player:
                 self.add_to_log(land)
                 return True
 
+    def count_mana(self):
+        open_mana = 0
+        for card in self.battlefield:
+            if not card.tapped and not card.summoning_sickness:
+                open_mana += card.adds
+        print(f'open mana: {open_mana}')
+        return open_mana
+
     def main(self):
         print('__main__')
         has_action = True
         while has_action:
             self.play_land()
+            self.count_mana()
             has_action = (
                 self.land_slots and self.filter(self.hand, type=Land)
+                # or
+                # self.filter(self.hand, cmc_lte=self.count_mana())
             )
 
     def combat(self):
@@ -176,8 +197,8 @@ if __name__ == '__main__':
     test_deck.extend([Land(enters_tapped=False) for _ in range(25)])
     test_deck.extend([Land(enters_tapped=True) for _ in range(11)])
     test_deck.extend([Artifact(enters_tapped=False, adds=1, cmc=2) for _ in range(10)])
-    test_deck.extend([Card(enters_tapped=False, adds=0, cmc=2) for _ in range(53)])
+    test_deck.extend([Creature(enters_tapped=False, adds=1 if i%7 == 1 else 0, cmc=i%7) for i in range(53)])
     random.shuffle(test_deck)
-    player = Player(test_deck, 2)
+    player = Player(test_deck, 6)
     player.play()
-    print(player.log)
+    pprint(player.log)
