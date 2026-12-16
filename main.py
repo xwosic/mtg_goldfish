@@ -194,9 +194,10 @@ class Player:
 if __name__ == '__main__':
     # print(re.search('cmc(\d+)', 'artifact__cmc3__adds_2__tapped').group(1))
     test_deck = []
-    test_deck.extend([Land(enters_tapped=False) for _ in range(25)])
-    test_deck.extend([Land(enters_tapped=True) for _ in range(11)])
-    test_deck.extend([Artifact(enters_tapped=False, adds=1, cmc=2) for _ in range(10)])
+    # test_deck.extend([Land(enters_tapped=False) for _ in range(25)])
+    test_deck += [Land(enters_tapped=False)] * 25
+    test_deck += [Land(enters_tapped=True)] * 11
+    test_deck += [Artifact(enters_tapped=False, adds=1, cmc=2)] * 10
     test_deck.extend([Creature(enters_tapped=False, adds=1 if i%7 == 1 else 0, cmc=i%7) for i in range(53)])
     random.shuffle(test_deck)
     player = Player(test_deck, 6)
