@@ -23,8 +23,6 @@ todo_test_deck = {
 
 
 class Card:
-    # class regexes:
-    #     cmc = 'cmc(\d+)'
     enters_tapped = False
     cmc = 0
     adds = 0
@@ -60,27 +58,11 @@ class Land(Card):
 
 
 class Artifact(Card):
-    # def __repr__(self):
-    #     return f'{"Tapped " if self.enters_tapped else ""}Artifact'
     pass
 
 
 class Creature(Card):
     summoning_sickness = True
-
-    # def __repr__(self):
-    #     return f'Creature(cmc={self.cmc})'
-
-# class Deck:
-#     def __init__(self, deck: list[Card]):
-#         # self.deck_dict = deck_dict
-#         self.cards = deck
-
-    # def populate_deck(self):
-    #     cards = []
-    #     for group_name, number in self.deck_dict.items():
-    #         for _ in range(number):
-    #             cards.append(Card(group_name))
 
 
 class Player:
@@ -232,9 +214,7 @@ class Player:
 
 
 if __name__ == '__main__':
-    # print(re.search('cmc(\d+)', 'artifact__cmc3__adds_2__tapped').group(1))
     test_deck = []
-    # test_deck.extend([Land(enters_tapped=False) for _ in range(25)])
     test_deck += [Land(enters_tapped=False)] * 25
     test_deck += [Land(enters_tapped=True)] * 11
     test_deck += [Artifact(enters_tapped=False, adds=1, cmc=2)] * 10
