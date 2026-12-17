@@ -1,7 +1,7 @@
 import re
+import emoji
 import random
 from pprint import pprint
-from copy import copy
 
 
 todo_test_deck = {
@@ -38,6 +38,7 @@ class Card:
 
     def tap(self):
         self.tapped = True
+        print(emoji.emojize(f'    :right_arrow_curving_left: tapping {self}'))
 
     def untap(self):
         self.tapped = False
@@ -45,7 +46,7 @@ class Card:
     def __repr__(self):
         display_keys =  [
             'cmc',
-            # 'tapped'
+            'adds'
         ]
         return self.__class__.__name__ \
             + f"({', '.join([f'{k}={v}' for k, v in self.__dict__.items() if k in display_keys])})"
@@ -159,10 +160,9 @@ class Player:
 
     def count_mana(self):
         open_mana = 0
-        for card in self.battlefield:
-            if not card.tapped and not card.summoning_sickness:
-                open_mana += card.adds
-        print(f'open mana: {open_mana}')
+        for card in self.filter(self.battlefield, mana_source=True):
+            open_mana += card.adds
+        print(f'  * open mana: {open_mana}')
         return open_mana
 
     def pay_mana(self, cost: int):
@@ -170,10 +170,10 @@ class Player:
         if cost > open_mana:
             return False
         for mana_source in self.filter(self.battlefield, mana_source=True):
-            mana_source.tap()
-            cost -= 1
             if cost <= 0:
                 break
+            cost -= 1
+            mana_source.tap()
         return True
 
     def cast_spell(self, card: Card):
@@ -189,16 +189,21 @@ class Player:
         if anything:
             self.cast_spell(anything[0])
 
+    def show_hand(self):
+        print(f'  * hand: {self.hand}')
+
     def main(self):
         print('__main__')
         has_action = True
         while has_action:
+            self.show_hand()
+            self.count_mana()
             self.play_land()
             self.cast_anything()
             has_action = (
-                self.land_slots and self.filter(self.hand, type=Land)
+                (self.land_slots and self.filter(self.hand, type=Land))
                 or
-                self.filter(self.hand, cmc_lte=self.count_mana(), nonland=True)
+                (self.filter(self.hand, cmc_lte=self.count_mana(), nonland=True))
             )
 
     def combat(self):
