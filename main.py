@@ -1,6 +1,7 @@
 import re
 import random
 from pprint import pprint
+from copy import copy
 
 
 todo_test_deck = {
@@ -42,8 +43,12 @@ class Card:
         self.tapped = False
 
     def __repr__(self):
-        return 'Card'
-
+        display_keys =  [
+            'cmc',
+            # 'tapped'
+        ]
+        return self.__class__.__name__ \
+            + f"({', '.join([f'{k}={v}' for k, v in self.__dict__.items() if k in display_keys])})"
 
 class Land(Card):
     cmc = 0
@@ -54,15 +59,16 @@ class Land(Card):
 
 
 class Artifact(Card):
-    def __repr__(self):
-        return f'{"Tapped " if self.enters_tapped else ""}Artifact'
+    # def __repr__(self):
+    #     return f'{"Tapped " if self.enters_tapped else ""}Artifact'
+    pass
 
 
 class Creature(Card):
     summoning_sickness = True
 
-    def __repr__(self):
-        return 'Creature'
+    # def __repr__(self):
+    #     return f'Creature(cmc={self.cmc})'
 
 # class Deck:
 #     def __init__(self, deck: list[Card]):
@@ -124,15 +130,20 @@ class Player:
             self.log[self.turn] = []
         self.log[self.turn].append(card)
 
-    def filter(self, cards: list[Card], type=None, cmc_lte=None):
-        result = []
+    def filter(self, cards: list[Card], type=None, cmc_lte=None, mana_source=None, nonland=None):
         if type is not None:
-            result.extend([card for card in cards if isinstance(card, type)])
+            cards = filter(lambda c: isinstance(c, Land), cards)
 
         if cmc_lte is not None:
-            result.extend([card for card in cards if card.cmc <= cmc_lte])
+            cards = filter(lambda c: c.cmc <= cmc_lte, cards)
 
-        return result
+        if mana_source is not None:
+            cards = filter(lambda c: not c.tapped and c.adds > 0 and not c.summoning_sickness, cards)
+
+        if nonland is not None:
+            cards = filter(lambda c: not isinstance(c, Land), cards)
+
+        return list(cards)
 
     def play_land(self):
         if self.land_slots > 0:
@@ -154,16 +165,40 @@ class Player:
         print(f'open mana: {open_mana}')
         return open_mana
 
+    def pay_mana(self, cost: int):
+        open_mana = self.count_mana()
+        if cost > open_mana:
+            return False
+        for mana_source in self.filter(self.battlefield, mana_source=True):
+            mana_source.tap()
+            cost -= 1
+            if cost <= 0:
+                break
+        return True
+
+    def cast_spell(self, card: Card):
+        if self.pay_mana(card.cmc):
+            self.hand.remove(card)
+            self.battlefield.append(card)
+            print(f'  * cast {card}')
+            self.add_to_log(card)
+            return True
+
+    def cast_anything(self):
+        anything = self.filter(self.hand, nonland=True, cmc_lte=self.count_mana())
+        if anything:
+            self.cast_spell(anything[0])
+
     def main(self):
         print('__main__')
         has_action = True
         while has_action:
             self.play_land()
-            self.count_mana()
+            self.cast_anything()
             has_action = (
                 self.land_slots and self.filter(self.hand, type=Land)
-                # or
-                # self.filter(self.hand, cmc_lte=self.count_mana())
+                or
+                self.filter(self.hand, cmc_lte=self.count_mana(), nonland=True)
             )
 
     def combat(self):
