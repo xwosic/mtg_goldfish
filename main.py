@@ -21,6 +21,17 @@ todo_test_deck = {
     # todo: later add casting other spells
 }
 
+class mtg_emojis:
+    island = ":desert_island:"
+    mountain = ":desert::landslide::mount_fuji::mountain:" 
+    cast = ":sparkles:"  # :dizzy: :star: 
+    plains = ":sunrise:"
+    fire = ":fire:"
+    forest = ":national_park:"
+    tap = ":right_arrow_curving_down:"
+    land = ":flower_playing_cards:"
+    # tap = ":right_arrow_curving_left:"
+
 
 class Card:
     enters_tapped = False
@@ -36,7 +47,7 @@ class Card:
 
     def tap(self):
         self.tapped = True
-        print(emoji.emojize(f'    :right_arrow_curving_left: tapping {self}'))
+        print(emoji.emojize(f'    {mtg_emojis.tap}  tapping {self}'))
 
     def untap(self):
         self.tapped = False
@@ -136,7 +147,7 @@ class Player:
                 self.hand.remove(land)
                 self.battlefield.append(land)
                 self.land_slots -= 1
-                print(f'  * played {land}')
+                print(emoji.emojize(f'  {mtg_emojis.land} played {land}'))
                 self.add_to_log(land)
                 return True
 
@@ -162,7 +173,7 @@ class Player:
         if self.pay_mana(card.cmc):
             self.hand.remove(card)
             self.battlefield.append(card)
-            print(f'  * cast {card}')
+            print(emoji.emojize(f'  {mtg_emojis.cast} cast {card}'))
             self.add_to_log(card)
             return True
 
