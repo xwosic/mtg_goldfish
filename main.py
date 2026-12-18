@@ -31,15 +31,18 @@ class mtg_emojis:
     forest = ":national_park:"
     tap = ":right_arrow_curving_down:"
     land = ":flower_playing_cards:"
-    # tap = ":right_arrow_curving_left:"
+    turn_upkeep = ":hourglass_not_done:"
+    turn_endstep = ":hourglass_done:"
 
 
 class Card:
     enters_tapped = False
     cmc = 0
     adds = 0
+    draw = 0
     summoning_sickness = False
     tapped = False
+    on_resolve = 'battlefield'
 
     def __init__(self, **kwargs: dict):
         for k, v in kwargs.items():
@@ -61,6 +64,12 @@ class Card:
         return self.__class__.__name__ \
             + f"({', '.join([f'{k}={v}' for k, v in self.__dict__.items() if k in display_keys])})"
 
+    def resolve(self, player):
+        if self.draw:
+            player.draw(self.draw)
+
+        return self.on_resolve
+
 class Land(Card):
     cmc = 0
     adds = 1
@@ -75,6 +84,14 @@ class Artifact(Card):
 
 class Creature(Card):
     summoning_sickness = True
+
+
+class Instant(Card):
+    on_resolve = 'grave'
+
+
+class Sorcery(Card):
+    on_resolve = 'grave'
 
 
 class Player:
@@ -131,7 +148,7 @@ class Player:
         sum_mana = sum((card.adds for card in filter(can_add_mana, self.battlefield)))
         self.mana_log[self.turn] = sum_mana
 
-    def filter(self, cards: list[Card], type=None, cmc_lte=None, mana_source=None, nonland=None):
+    def filter(self, cards: list[Card], type=None, cmc_lte=None, mana_source=None, nonland=None, adds_mana=None, draws_card=None):
         if type is not None:
             cards = filter(lambda c: isinstance(c, Land), cards)
 
@@ -143,6 +160,12 @@ class Player:
 
         if nonland is not None:
             cards = filter(lambda c: not isinstance(c, Land), cards)
+
+        if adds_mana is not None:
+            cards = filter(lambda c: c.adds > 0, cards)
+
+        if draws_card is not None:
+            cards = filter(lambda c: c.draw > 0, cards)
 
         return list(cards)
 
@@ -179,10 +202,26 @@ class Player:
     def cast_spell(self, card: Card):
         if self.pay_mana(card.cmc):
             self.hand.remove(card)
+            destination = card.resolve(self)
+            if destination == 'grave':
+                self.grave.append(card)
+            else:
+                self.battlefield.append(card)
             self.battlefield.append(card)
             print(emoji.emojize(f'  {mtg_emojis.cast} cast {card}'))
             self.add_to_log(card)
             return True
+
+    def cast_ramp(self):
+        ramp = self.filter(self.hand, nonland=True, cmc_lte=self.count_mana(), adds_mana=True)
+        success = True
+        while success and ramp:
+            success = self.cast_spell(ramp.pop())
+
+    def cast_draw(self):
+        draw_spell = self.filter(self.hand, nonland=True, cmc_lte=self.count_mana(), draws_card=True)
+        if draw_spell:
+            self.cast_spell(draw_spell[0])
 
     def cast_anything(self):
         anything = self.filter(self.hand, nonland=True, cmc_lte=self.count_mana())
@@ -197,8 +236,9 @@ class Player:
         has_action = True
         while has_action:
             self.show_hand()
-            self.count_mana()
             self.play_land()
+            self.cast_ramp()
+            self.cast_draw()
             self.cast_anything()
             has_action = (
                 (self.land_slots and self.filter(self.hand, type=Land))
@@ -215,7 +255,7 @@ class Player:
         self.log_mana()
 
     def stats(self):
-        print(f'---turn: {self.turn}, hand size: {len(self.hand)}')
+        print(emoji.emojize(f'{mtg_emojis.turn_upkeep} ---turn: {self.turn}, hand size: {len(self.hand)}'))
 
     def play(self):
         self.opening_hand()
@@ -243,7 +283,9 @@ if __name__ == '__main__':
     test_deck += [Land(enters_tapped=False)] * 25
     test_deck += [Land(enters_tapped=True)] * 11
     test_deck += [Artifact(enters_tapped=False, adds=1, cmc=2)] * 10
-    test_deck.extend([Creature(enters_tapped=False, adds=1 if i%7 == 1 else 0, cmc=i%7) for i in range(53)])
+    test_deck += [Sorcery(cmc=2, draw=1)] * 6
+    test_deck += [Sorcery(cmc=3, draw=2)] * 7
+    test_deck.extend([Creature(enters_tapped=False, adds=1 if i%7 == 1 else 0, cmc=i%7) for i in range(40)])
     random.shuffle(test_deck)
     player = Player(test_deck, 6)
     player.play()
