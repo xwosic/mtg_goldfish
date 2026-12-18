@@ -2,6 +2,7 @@ import re
 import emoji
 import random
 from pprint import pprint
+import pandas as pd
 
 
 todo_test_deck = {
@@ -87,6 +88,7 @@ class Player:
         self.exile: list[Card]= []
         self.grave: list[Card] = []
         self.log: dict[int, list[Card]] = {}
+        self.mana_log = {}
 
     @property
     def hand_size(self):
@@ -123,6 +125,11 @@ class Player:
         if self.turn not in self.log:
             self.log[self.turn] = []
         self.log[self.turn].append(card)
+
+    def log_mana(self):
+        can_add_mana = lambda c: c.adds > 0
+        sum_mana = sum((card.adds for card in filter(can_add_mana, self.battlefield)))
+        self.mana_log[self.turn] = sum_mana
 
     def filter(self, cards: list[Card], type=None, cmc_lte=None, mana_source=None, nonland=None):
         if type is not None:
@@ -205,6 +212,7 @@ class Player:
     def end_step(self):
         print('__end_step__')
         self.discard(self.hand_size - 7)
+        self.log_mana()
 
     def stats(self):
         print(f'---turn: {self.turn}, hand size: {len(self.hand)}')
@@ -223,6 +231,12 @@ class Player:
             self.end_step()
             self.stats()
 
+    def plot_mana_source_per_turn(self):
+        self.df = pd.DataFrame.from_dict(self.mana_log, orient='index', columns=['mana source'])
+        self.df.index.name = 'turn'
+        print(self.df)
+        # self.df.plot()
+
 
 if __name__ == '__main__':
     test_deck = []
@@ -234,3 +248,5 @@ if __name__ == '__main__':
     player = Player(test_deck, 6)
     player.play()
     pprint(player.log)
+    pprint(player.mana_log)
+    player.plot_mana_source_per_turn()
