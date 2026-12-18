@@ -274,25 +274,38 @@ class Player:
             self.stats()
 
     def plot_mana_source_per_turn(self):
-        self.df = pd.DataFrame.from_dict(self.mana_log, orient='index', columns=['mana source'])
+        self.df = pd.DataFrame.from_dict(self.mana_log, orient='index', columns=['mana sources'])
         self.df.index.name = 'turn'
         print(self.df)
-        self.df.plot()
-        plt.show()
+        return self.df
 
 
 if __name__ == '__main__':
-    test_deck = []
-    test_deck += [Land(enters_tapped=False)] * 25
-    test_deck += [Land(enters_tapped=True)] * 11
-    test_deck += [Artifact(enters_tapped=False, adds=2, cmc=1)] * 1
-    test_deck += [Artifact(enters_tapped=False, adds=1, cmc=2)] * 9
-    test_deck += [Sorcery(cmc=2, draw=1)] * 6
-    test_deck += [Sorcery(cmc=3, draw=2)] * 7
-    test_deck.extend([Creature(enters_tapped=False, cmc=i%7+1) for i in range(40)])
-    random.shuffle(test_deck)
-    player = Player(test_deck, 6)
-    player.play()
-    pprint(player.log)
-    pprint(player.mana_log)
-    player.plot_mana_source_per_turn()
+    data = {}
+    for i in range(20):
+        test_deck = []
+        test_deck += [Land(enters_tapped=False)] * 25
+        test_deck += [Land(enters_tapped=True)] * 11
+        test_deck += [Artifact(enters_tapped=False, adds=2, cmc=1)] * 1
+        test_deck += [Artifact(enters_tapped=False, adds=1, cmc=2)] * 9
+        test_deck += [Sorcery(cmc=2, draw=1)] * 6
+        test_deck += [Sorcery(cmc=3, draw=2)] * 7
+        test_deck.extend([Creature(enters_tapped=False, cmc=i%7+1) for i in range(40)])
+        random.shuffle(test_deck)
+        player = Player(test_deck, 8)
+        player.play()
+        pprint(player.log)
+        pprint(player.mana_log)
+        # data[i] = player.plot_mana_source_per_turn()
+        data[i] = player.mana_log
+
+    df = pd.DataFrame(data)
+    df.index.name = 'turn'
+    df.plot(
+        kind="line",
+        legend=False,
+        grid=True,
+        marker="o",
+        figsize=(8, 4.5),
+    )
+    plt.show()
