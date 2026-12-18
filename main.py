@@ -3,6 +3,7 @@ import emoji
 import random
 from pprint import pprint
 import pandas as pd
+import matplotlib.pyplot as plt
 
 
 todo_test_deck = {
@@ -59,10 +60,11 @@ class Card:
     def __repr__(self):
         display_keys =  [
             'cmc',
-            'adds'
+            'adds',
+            'draw',
         ]
         return self.__class__.__name__ \
-            + f"({', '.join([f'{k}={v}' for k, v in self.__dict__.items() if k in display_keys])})"
+            + f"({', '.join([f'{k}={v}' for k, v in self.__dict__.items() if k in display_keys and bool(k)])})"
 
     def resolve(self, player):
         if self.draw:
@@ -185,7 +187,7 @@ class Player:
         open_mana = 0
         for card in self.filter(self.battlefield, mana_source=True):
             open_mana += card.adds
-        print(f'  * open mana: {open_mana}')
+
         return open_mana
 
     def pay_mana(self, cost: int):
@@ -275,17 +277,19 @@ class Player:
         self.df = pd.DataFrame.from_dict(self.mana_log, orient='index', columns=['mana source'])
         self.df.index.name = 'turn'
         print(self.df)
-        # self.df.plot()
+        self.df.plot()
+        plt.show()
 
 
 if __name__ == '__main__':
     test_deck = []
     test_deck += [Land(enters_tapped=False)] * 25
     test_deck += [Land(enters_tapped=True)] * 11
-    test_deck += [Artifact(enters_tapped=False, adds=1, cmc=2)] * 10
+    test_deck += [Artifact(enters_tapped=False, adds=2, cmc=1)] * 1
+    test_deck += [Artifact(enters_tapped=False, adds=1, cmc=2)] * 9
     test_deck += [Sorcery(cmc=2, draw=1)] * 6
     test_deck += [Sorcery(cmc=3, draw=2)] * 7
-    test_deck.extend([Creature(enters_tapped=False, adds=1 if i%7 == 1 else 0, cmc=i%7) for i in range(40)])
+    test_deck.extend([Creature(enters_tapped=False, cmc=i%7+1) for i in range(40)])
     random.shuffle(test_deck)
     player = Player(test_deck, 6)
     player.play()
