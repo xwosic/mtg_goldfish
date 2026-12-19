@@ -282,15 +282,15 @@ class Player:
 
 if __name__ == '__main__':
     data = {}
-    for i in range(20):
+    for i in range(30):
         test_deck = []
-        test_deck += [Land(enters_tapped=False)] * 25
+        test_deck += [Land(enters_tapped=False)] * 29
         test_deck += [Land(enters_tapped=True)] * 11
-        test_deck += [Artifact(enters_tapped=False, adds=2, cmc=1)] * 1
+        test_deck += [Artifact(enters_tapped=False, adds=1, cmc=2)] * 1
         test_deck += [Artifact(enters_tapped=False, adds=1, cmc=2)] * 9
         test_deck += [Sorcery(cmc=2, draw=1)] * 6
         test_deck += [Sorcery(cmc=3, draw=2)] * 7
-        test_deck.extend([Creature(enters_tapped=False, cmc=i%7+1) for i in range(40)])
+        test_deck.extend([Creature(enters_tapped=False, cmc=i%7+1) for i in range(36)])
         random.shuffle(test_deck)
         player = Player(test_deck, 8)
         player.play()
@@ -301,11 +301,12 @@ if __name__ == '__main__':
 
     df = pd.DataFrame(data)
     df.index.name = 'turn'
-    df.plot(
-        kind="line",
-        legend=False,
-        grid=True,
-        marker="o",
-        figsize=(8, 4.5),
-    )
-    plt.show()
+    with plt.style.context("dark_background"):
+        df.plot(
+            kind="line",
+            legend=False,
+            grid=True,
+            marker="o",
+            figsize=(8, 4.5),
+        )
+        plt.show()
